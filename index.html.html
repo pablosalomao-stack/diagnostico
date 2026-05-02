@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diagnóstico de Rota — Pablo Salomão</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:       #16402a;
+    --bg-deep:  #112233;
+    --surface:  #1c4d31;
+    --surface2: #214f32;
+    --border:   rgba(255,255,255,0.10);
+    --border-h: rgba(255,255,255,0.22);
+    --text:     #f5f0e8;
+    --muted:    rgba(245,240,232,0.55);
+    --dim:      rgba(245,240,232,0.28);
+    --gold:     #f5b800;
+    --gold-d:   #d4920a;
+    --gold-bg:  rgba(245,184,0,0.10);
+    --gold-br:  rgba(245,184,0,0.30);
+    --r-c: #e07a5f; --r-bg: rgba(224,122,95,0.10); --r-br: rgba(224,122,95,0.25);
+    --o-c: #7ab0d4; --o-bg: rgba(122,176,212,0.10); --o-br: rgba(122,176,212,0.25);
+    --c-c: #7dd4a0; --c-bg: rgba(125,212,160,0.10); --c-br: rgba(125,212,160,0.25);
+    --e-c: #b8a9e0; --e-bg: rgba(184,169,224,0.10); --e-br: rgba(184,169,224,0.25);
+  }
+
+  html, body {
+    min-height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 52px 24px 88px;
+    min-height: 100vh;
+  }
+
+  .wrap { width: 100%; max-width: 540px; }
+
+  /* HEADER */
+  .header { margin-bottom: 48px; animation: up 0.65s ease both; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--gold); font-weight: 500; margin-bottom: 20px;
+  }
+  .eyebrow-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--gold); }
+  .header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(30px, 6vw, 44px);
+    line-height: 1.12;
+    color: var(--text);
+    margin-bottom: 20px;
+  }
+  .header h1 em { font-style: italic; color: var(--gold); }
+  .rule { width: 36px; height: 1.5px; background: var(--gold-br); margin: 20px 0; }
+  .header p { font-size: 15px; color: var(--muted); line-height: 1.75; max-width: 420px; }
+
+  /* PROGRESS */
+  .prog-wrap { margin-bottom: 40px; animation: up 0.65s 0.08s ease both; }
+  .prog-bars { display: flex; gap: 5px; margin-bottom: 9px; }
+  .prog-seg {
+    height: 2px; flex: 1; background: var(--border); border-radius: 2px;
+    transition: background 0.35s;
+    position: relative; overflow: hidden;
+  }
+  .prog-seg.done { background: var(--gold); }
+  .prog-seg.active::after {
+    content: ''; position: absolute; inset: 0;
+    background: var(--gold); animation: fill 0.45s ease forwards;
+  }
+  @keyframes fill { from { width: 0; } to { width: 100%; } }
+  .prog-label { font-size: 12px; color: var(--dim); letter-spacing: 0.05em; }
+
+  /* Q CARD */
+  .q-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 36px 32px 32px;
+    margin-bottom: 16px;
+    animation: up 0.5s 0.12s ease both;
+  }
+  .q-num {
+    font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase;
+    color: var(--gold); font-weight: 500; margin-bottom: 16px;
+  }
+  .q-text {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(18px, 3.2vw, 23px);
+    line-height: 1.4; color: var(--text); margin-bottom: 28px;
+  }
+
+  /* OPTIONS */
+  .opts { display: flex; flex-direction: column; gap: 9px; }
+  .opt {
+    display: flex; align-items: flex-start; gap: 13px;
+    padding: 14px 16px;
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, transform 0.15s;
+    background: transparent; width: 100%; text-align: left;
+  }
+  .opt:hover { border-color: var(--border-h); background: var(--surface2); transform: translateX(3px); }
+  .opt.sel  { border-color: var(--gold-br); background: var(--gold-bg); }
+  .radio {
+    width: 18px; height: 18px; border-radius: 50%;
+    border: 1.5px solid var(--border-h);
+    flex-shrink: 0; margin-top: 2px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .opt.sel .radio { border-color: var(--gold); background: var(--gold); }
+  .opt.sel .radio::after {
+    content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bg);
+  }
+  .opt-txt { font-size: 14px; line-height: 1.6; color: var(--muted); transition: color 0.2s; }
+  .opt.sel .opt-txt { color: var(--text); }
+
+  /* NAV */
+  .nav { display: flex; justify-content: flex-end; animation: up 0.5s 0.18s ease both; }
+  .btn-nxt {
+    display: flex; align-items: center; gap: 9px;
+    padding: 13px 26px; border-radius: 100px;
+    font-size: 14px; font-weight: 500; font-family: 'DM Sans', sans-serif;
+    cursor: pointer;
+    border: 1px solid var(--gold-br);
+    background: var(--gold-bg); color: var(--gold);
+    transition: all 0.2s; letter-spacing: 0.02em;
+  }
+  .btn-nxt:not(:disabled):hover { background: var(--gold); color: var(--bg); border-color: var(--gold); }
+  .btn-nxt:disabled { opacity: 0.22; cursor: default; }
+  .arr { transition: transform 0.2s; }
+  .btn-nxt:not(:disabled):hover .arr { transform: translateX(3px); }
+
+  /* RESULT */
+  #res { display: none; animation: up 0.6s ease both; }
+  .res-eyebrow {
+    font-size: 11px; letter-spacing: 0.13em; text-transform: uppercase;
+    color: var(--muted); font-weight: 500; margin-bottom: 18px;
+  }
+  .res-tag {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-size: 11px; letter-spacing: 0.11em; text-transform: uppercase;
+    font-weight: 500; padding: 6px 13px; border-radius: 100px;
+    border: 1px solid; margin-bottom: 22px;
+  }
+  .tag-dot { width: 5px; height: 5px; border-radius: 50%; }
+  .res-h {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(26px, 5.5vw, 38px);
+    line-height: 1.18; color: var(--text); margin-bottom: 16px;
+  }
+  .res-sub { font-size: 15px; color: var(--muted); line-height: 1.8; margin-bottom: 34px; max-width: 480px; }
+  .res-box {
+    padding: 24px 26px; border-radius: 14px; border: 1px solid; margin-bottom: 34px;
+  }
+  .res-box-label {
+    font-size: 10px; letter-spacing: 0.15em; text-transform: uppercase;
+    font-weight: 500; margin-bottom: 10px; opacity: 0.65;
+  }
+  .res-box p {
+    font-family: 'DM Serif Display', serif;
+    font-size: clamp(15px, 2.6vw, 18px); line-height: 1.65; font-style: italic;
+  }
+  .ctas { display: flex; flex-direction: column; gap: 10px; margin-bottom: 36px; }
+  .btn-p {
+    display: block; width: 100%; padding: 16px;
+    border-radius: 12px; font-size: 15px; font-weight: 500;
+    font-family: 'DM Sans', sans-serif; text-align: center;
+    text-decoration: none; cursor: pointer; border: none;
+    background: var(--gold); color: var(--bg);
+    transition: opacity 0.2s, transform 0.15s;
+  }
+  .btn-p:hover { opacity: 0.88; transform: translateY(-1px); }
+  .btn-s {
+    display: block; width: 100%; padding: 15px;
+    border-radius: 12px; font-size: 14px; font-weight: 400;
+    font-family: 'DM Sans', sans-serif; text-align: center;
+    text-decoration: none; cursor: pointer;
+    border: 1px solid var(--border-h); background: transparent; color: var(--muted);
+    transition: all 0.2s;
+  }
+  .btn-s:hover { border-color: var(--gold-br); color: var(--text); }
+  .sig {
+    padding-top: 28px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .sig-av {
+    width: 42px; height: 42px; border-radius: 50%;
+    background: var(--gold-bg); border: 1px solid var(--gold-br);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'DM Serif Display', serif; font-size: 15px; color: var(--gold);
+    flex-shrink: 0;
+  }
+  .sig-name { font-size: 14px; font-weight: 500; }
+  .sig-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
+  @keyframes up {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  .out { animation: fadeout 0.28s ease forwards !important; }
+  @keyframes fadeout { to { opacity: 0; transform: translateY(-10px); } }
+
+  @media (max-width: 480px) {
+    body { padding: 32px 16px 64px; }
+    .q-card { padding: 24px 18px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header" id="hdr">
+    <div class="eyebrow"><span class="eyebrow-dot"></span>Pablo Salomão · Diagnóstico</div>
+    <h1>Onde a tua<br><em>energia profissional</em><br>está indo?</h1>
+    <div class="rule"></div>
+    <p>4 perguntas. Sem enrolação. Tu descobre em qual direção estás operando agora — e o que isso revela sobre o que te trava.</p>
+  </div>
+
+  <div id="quiz">
+    <div class="prog-wrap">
+      <div class="prog-bars">
+        <div class="prog-seg" id="ps0"></div>
+        <div class="prog-seg" id="ps1"></div>
+        <div class="prog-seg" id="ps2"></div>
+        <div class="prog-seg" id="ps3"></div>
+      </div>
+      <span class="prog-label" id="plbl">Pergunta 1 de 4</span>
+    </div>
+
+    <div class="q-card" id="qcard">
+      <div class="q-num" id="qnum">01</div>
+      <p class="q-text" id="qtxt"></p>
+      <div class="opts" id="opts"></div>
+    </div>
+
+    <div class="nav">
+      <button class="btn-nxt" id="nxt" disabled onclick="adv()">
+        <span id="nxtlbl">Próxima</span><span class="arr">→</span>
+      </button>
+    </div>
+  </div>
+
+  <div id="res"></div>
+
+</div>
+<script>
+const Q=[
+  {t:"Como tu descreveria a maior parte das tuas semanas nos últimos 30 dias?",o:[
+    {t:"Apagando incêndio o tempo todo — pouco controle do que chega",v:"R"},
+    {t:"Entregando o que precisa, mas sem avançar muito além do básico",v:"O"},
+    {t:"Trabalhando em coisas novas, mas com dificuldade de sustentar o ritmo",v:"C"},
+    {t:"Buscando expansão e oportunidades, mas falta estrutura pra executar",v:"E"}
+  ]},
+  {t:"Quando tu pensa no teu trabalho daqui 6 meses, o que predomina?",o:[
+    {t:"Ansiedade — tenho medo de estar exatamente no mesmo lugar",v:"R"},
+    {t:"Incerteza — sei o que faço, mas não sei se estou indo na direção certa",v:"O"},
+    {t:"Frustração — tenho as ideias mas não consigo tirar do papel",v:"C"},
+    {t:"Impaciência — quero crescer mais rápido do que consigo estruturar",v:"E"}
+  ]},
+  {t:"O que mais te trava no dia a dia profissional?",o:[
+    {t:"Tudo parece urgente e nada avança de verdade",v:"R"},
+    {t:"Faço as coisas certas, mas no piloto automático — sem propósito claro",v:"O"},
+    {t:"Começo bem e não sustento — me abandono no meio do processo",v:"C"},
+    {t:"Quero muito e não sei por onde começar de forma estruturada",v:"E"}
+  ]},
+  {t:"Sendo honesto: o que falta pra tu chegar onde quer estar?",o:[
+    {t:"Clareza — ainda não sei exatamente o que quero nem para onde ir",v:"R"},
+    {t:"Direção — sei o que faço, mas não sei como transformar isso em crescimento real",v:"O"},
+    {t:"Constância — o problema não é saber o que fazer, é fazer quando não estou motivado",v:"C"},
+    {t:"Estrutura — tenho energia e vontade, mas me perco na execução",v:"E"}
+  ]}
+];
+const RES={
+  R:{mode:"Modo Reação",c:"#e07a5f",bg:"rgba(224,122,95,0.10)",br:"rgba(224,122,95,0.28)",
+     h:"Tu está operando no modo sobrevivência.",
+     sub:"A tua semana é ditada pelo que chega, não pelo que tu decide. Não é falta de capacidade — é falta de uma estrutura que te proteja da urgência constante.",
+     q:"O profissional em modo Reação não precisa de mais motivação. Precisa de um sistema mínimo que funcione antes do humor do dia entrar em cena.",
+     l1:"Entender como sair do modo Reação",l2:"Conhecer o método M.E.R.E.C.E.R"},
+  O:{mode:"Modo Operação",c:"#7ab0d4",bg:"rgba(122,176,212,0.10)",br:"rgba(122,176,212,0.28)",
+     h:"Tu entrega — mas não cresce.",
+     sub:"Tu é competente, cumpre o que precisa, é confiável. O problema: a operação consome tudo e sobra pouco espaço para o que realmente importa no longo prazo.",
+     q:"Quem opera bem pode passar anos sem crescer. A competência vira armadilha quando substitui a construção.",
+     l1:"Transformar operação em crescimento",l2:"Conhecer o método M.E.R.E.C.E.R"},
+  C:{mode:"Modo Construção",c:"#7dd4a0",bg:"rgba(125,212,160,0.10)",br:"rgba(125,212,160,0.28)",
+     h:"Tu sabe o que fazer — mas não sustenta.",
+     sub:"Tu começa bem. Tu sabe o que precisa ser feito. O problema é a constância: quando a motivação oscila, o processo para. E tu sente que te abandona.",
+     q:"O problema não é começar. É sustentar. Profissionais que se sabotam não têm falta de capacidade — têm falta de estrutura emocional para continuar quando não estão inspirados.",
+     l1:"Entender por que não consigo sustentar",l2:"Conhecer o método M.E.R.E.C.E.R"},
+  E:{mode:"Modo Expansão",c:"#b8a9e0",bg:"rgba(184,169,224,0.10)",br:"rgba(184,169,224,0.28)",
+     h:"Tu quer crescer — mas cresce sem chão.",
+     sub:"Tu tem energia, vontade e visão. O problema: a expansão veio antes da estrutura. E quando não tem base, o crescimento vira caos em vez de resultado.",
+     q:"Crescer rápido sem estrutura não é velocidade — é desgaste. O profissional em expansão precisa aprender a crescer com direção, não só com vontade.",
+     l1:"Entender como crescer com estrutura",l2:"Conhecer o método M.E.R.E.C.E.R"}
+};
+
+let cur=0,sel=null,ans=[];
+
+function render(){
+  const q=Q[cur];
+  document.getElementById('qnum').textContent=String(cur+1).padStart(2,'0');
+  document.getElementById('qtxt').textContent=q.t;
+  document.getElementById('plbl').textContent=`Pergunta ${cur+1} de 4`;
+  document.getElementById('nxtlbl').textContent=cur===Q.length-1?'Ver resultado':'Próxima';
+  for(let i=0;i<4;i++){
+    const s=document.getElementById('ps'+i);
+    s.className='prog-seg'+(i<cur?' done':i===cur?' active':'');
+  }
+  const ob=document.getElementById('opts');
+  ob.innerHTML='';
+  q.o.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt'+(sel===i?' sel':'');
+    b.innerHTML=`<span class="radio"></span><span class="opt-txt">${o.t}</span>`;
+    b.onclick=()=>{sel=i;render();};
+    ob.appendChild(b);
+  });
+  document.getElementById('nxt').disabled=sel===null;
+}
+
+function adv(){
+  if(sel===null)return;
+  ans.push(Q[cur].o[sel].v);
+  cur++; sel=null;
+  if(cur<Q.length){
+    const c=document.getElementById('qcard');
+    c.classList.add('out');
+    setTimeout(()=>{
+      c.classList.remove('out');
+      c.style.animation='none'; c.offsetHeight;
+      c.style.animation='up 0.42s ease both';
+      render();
+    },260);
+  } else showResult();
+}
+
+function showResult(){
+  const cnt={R:0,O:0,C:0,E:0};
+  ans.forEach(a=>cnt[a]++);
+  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0][0];
+  const r=RES[top];
+  document.getElementById('hdr').style.display='none';
+  document.getElementById('quiz').style.display='none';
+  const rv=document.getElementById('res');
+  rv.innerHTML=`
+    <div class="res-eyebrow">Teu resultado</div>
+    <span class="res-tag" style="color:${r.c};background:${r.bg};border-color:${r.br};">
+      <span class="tag-dot" style="background:${r.c};"></span>${r.mode}
+    </span>
+    <h2 class="res-h">${r.h}</h2>
+    <p class="res-sub">${r.sub}</p>
+    <div class="res-box" style="background:${r.bg};border-color:${r.br};">
+      <div class="res-box-label" style="color:${r.c};">O que isso revela</div>
+      <p style="color:var(--text);">${r.q}</p>
+    </div>
+    <div class="ctas">
+      <a href="https://www.instagram.com/opablosalomao/" target="_blank" class="btn-p">${r.l1} →</a>
+      <a href="https://www.instagram.com/rota.196/" target="_blank" class="btn-s">${r.l2}</a>
+    </div>
+    <div class="sig">
+      <div class="sig-av">PS</div>
+      <div>
+        <div class="sig-name">Pablo Salomão</div>
+        <div class="sig-role">Psicólogo · Diretor de Inovação · Criador do M.E.R.E.C.E.R</div>
+      </div>
+    </div>`;
+  rv.style.display='block';
+}
+
+render();
+</script>
+</body>
+</html>
